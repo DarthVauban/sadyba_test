@@ -1,0 +1,333 @@
+.details {
+  --details-rule: #dccfbd;
+  min-width: 0;
+  align-self: start;
+  padding: clamp(0.875rem, 2vw, 1.25rem);
+  border: 1px solid #c5ad91;
+  border-radius: 0.75rem;
+  background: #fcf7ee;
+  color: var(--pine);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  scroll-margin-block-start: 1rem;
+}
+
+.placeholder {
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+.placeholder p {
+  margin: 0;
+  color: #405249;
+}
+
+@media (min-width: 80rem), (min-width: 64rem) and (min-height: 31rem) {
+  .placeholder {
+    min-block-size: clamp(9rem, 24dvh, 13rem);
+  }
+}
+
+.close:focus-visible {
+  background-color: #eee6da;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.heading {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.625rem;
+}
+
+.heading h2 {
+  margin: 0;
+  color: var(--pine);
+  font: 700 clamp(1.5rem, 2.3vw, 1.875rem)/1.16 var(--font-heading);
+  letter-spacing: -0.035em;
+}
+
+.close {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  margin: -0.375rem -0.375rem 0 0;
+  border-radius: 0.375rem;
+  color: var(--pine);
+  font: 400 1.55rem/1 var(--font-body);
+  text-decoration: none;
+}
+
+.submitted {
+  margin: 0.625rem 0 0.75rem;
+  color: #405249;
+}
+
+.contact,
+.stay,
+.notification {
+  padding-block: 0.75rem;
+  border-block-start: 1px solid var(--details-rule);
+}
+
+.guest {
+  margin: 0 0 0.125rem;
+  color: var(--pine);
+  font: 700 1.375rem/1.2 var(--font-heading);
+}
+
+.dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.dates > div + div {
+  padding-inline-start: 0.75rem;
+  border-inline-start: 1px solid var(--details-rule);
+}
+
+.dates dt {
+  color: #405249;
+}
+
+.dates dd {
+  margin: 0.0625rem 0 0;
+  color: var(--pine);
+  font: 700 clamp(1.125rem, 2vw, 1.375rem)/1.2 var(--font-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.nights {
+  margin: 0.5rem 0 0;
+}
+
+.notification {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+  align-items: center;
+  gap: 0.125rem 0.5rem;
+}
+
+.notification h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.notificationStatus {
+  margin: 0;
+  color: #405249;
+}
+
+.notificationStatus[data-status="failed"],
+.feedback.error {
+  color: #863e2b;
+}
+
+.notificationStatus[data-status="sent"] {
+  color: #294c38;
+}
+
+.notificationForm {
+  min-width: 0;
+  max-width: 10.5rem;
+}
+
+.notificationAction {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.1875rem;
+  background: transparent;
+  color: #365447;
+  font: 750 0.875rem/1.35 var(--font-body);
+  text-align: end;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.notificationAction:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.notificationFeedback {
+  grid-column: 1 / -1;
+}
+
+.notificationFeedback:empty {
+  position: absolute;
+}
+
+.actionArea {
+  margin-block-start: 0.5rem;
+}
+
+.actions {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.actions button {
+  min-height: 3.125rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid #1b392b;
+  border-radius: 0.5rem;
+  font: 800 1rem/1.4 var(--font-body);
+  cursor: pointer;
+}
+
+.confirm {
+  background: #1b392b;
+  color: var(--cream);
+}
+
+.reject {
+  background: transparent;
+  color: var(--pine);
+}
+
+.actions .cancel {
+  grid-column: 1 / -1;
+  border-color: #b68168;
+  background: transparent;
+  color: #863e2b;
+}
+
+.actions button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.feedback {
+  margin: 0.625rem 0 0;
+  color: #405249;
+  font-size: 0.875rem;
+}
+
+.feedback:empty {
+  margin: 0;
+}
+
+@media (min-width: 64rem) and (min-height: 31rem) and (max-height: 48rem) {
+  .details {
+    padding: 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+
+  .heading h2 {
+    font-size: 1.5rem;
+  }
+
+  .submitted {
+    margin: 0 0 0.4375rem;
+  }
+
+  .contact,
+  .stay,
+  .notification {
+    padding-block: 0.375rem;
+  }
+
+  .guest {
+    font-size: 1.1875rem;
+  }
+
+  .dates dd {
+    font-size: 1.125rem;
+  }
+
+  .nights {
+    margin-block-start: 0.25rem;
+  }
+
+  .notification h3 {
+    font-size: 0.9375rem;
+  }
+
+  .notificationAction {
+    min-height: 2rem;
+    font-size: 0.8125rem;
+  }
+
+  .actionArea {
+    margin-block-start: 0.25rem;
+  }
+
+  .actions {
+    gap: 0.5rem;
+  }
+
+  .actions button {
+    min-height: 2.75rem;
+    padding: 0.375rem 0.5rem;
+    font-size: 0.9375rem;
+  }
+
+  .feedback:not(:empty) {
+    margin-block-start: 0.375rem;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+}
+
+@media (min-width: 64rem) and (min-height: 31rem) and (max-height: 35rem) {
+  .details {
+    padding: 0.625rem 0.75rem;
+  }
+
+  .submitted {
+    margin-block-end: 0.375rem;
+  }
+
+  .contact,
+  .stay,
+  .notification {
+    padding-block: 0.3125rem;
+  }
+
+  .nights {
+    margin-block-start: 0.125rem;
+  }
+
+  .actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (hover: hover) {
+  .close:hover,
+  .reject:hover:not(:disabled) {
+    background: #eee6da;
+  }
+
+  .confirm:hover:not(:disabled) {
+    background: #294b37;
+  }
+
+  .cancel:hover:not(:disabled) {
+    background: #faeee5;
+  }
+
+  .notificationAction:hover:not(:disabled) {
+    color: #824332;
+  }
+}

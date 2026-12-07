@@ -1,0 +1,12 @@
+.git/
+.next/
+node_modules/
+.env*
+npm-debug.log*
+*.tsbuildinfo
+next-env.d.ts
+
+README.md
+docs/
+logos/
+badioryi-olen-*.png

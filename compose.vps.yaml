@@ -1,0 +1,63 @@
+name: sadyba-test
+
+services:
+  web:
+    build:
+      context: .
+      target: production
+    init: true
+    restart: unless-stopped
+    environment:
+      # Use URL-unreserved characters in POSTGRES_PASSWORD for this connection string.
+      DATABASE_URL: "postgresql://sadyba:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the deployment environment}@db:5432/sadyba"
+      ADMIN_LOGIN: "${ADMIN_LOGIN:?Set ADMIN_LOGIN in the deployment environment}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in the deployment environment}"
+      SITE_URL: "${SITE_URL:?Set SITE_URL in the deployment environment}"
+      TELEGRAM_TOKEN_KEY: "${TELEGRAM_TOKEN_KEY:?Set TELEGRAM_TOKEN_KEY in the deployment environment}"
+      TELEGRAM_POLLING: "1"
+      DEMO_HTTP: "${DEMO_HTTP:-0}"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_BIND_ADDRESS:-0.0.0.0}:${APP_PORT:-3001}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(response => process.exit(response.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sadyba
+      POSTGRES_USER: sadyba
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the deployment environment}"
+    volumes:
+      - booking-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "sadyba", "-d", "sadyba"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  migrate:
+    image: postgres:17-bookworm
+    profiles: ["tools"]
+    entrypoint: ["/bin/sh", "/deploy/migrate.sh"]
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: sadyba
+      PGUSER: sadyba
+      PGPASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the deployment environment}"
+      PGCONNECT_TIMEOUT: "10"
+    volumes:
+      - ./db/migrations:/migrations:ro
+      - ./deploy/migrate.sh:/deploy/migrate.sh:ro
+
+volumes:
+  booking-data:

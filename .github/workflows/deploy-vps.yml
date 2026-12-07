@@ -1,0 +1,98 @@
+name: VPS demo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sadyba-vps-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check deploy script, lint and types
+        run: |
+          bash -n deploy/vps.sh
+          docker build --target development --tag sadyba-ci .
+          docker run --rm sadyba-ci sh -ec 'npm run lint && npm run typecheck'
+
+      - name: Build production image
+        run: docker build --target production .
+
+  deploy:
+    needs: checks
+    if: ${{ github.ref == 'refs/heads/main' && vars.VPS_HOST != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Deploy checked commit over SSH
+        shell: bash
+        env:
+          VPS_HOST: ${{ vars.VPS_HOST }}
+          VPS_USER: ${{ vars.VPS_USER }}
+          VPS_SSH_PORT: ${{ vars.VPS_SSH_PORT || '22' }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          : "${VPS_SSH_KEY:?Set the VPS_SSH_KEY repository secret}"
+          : "${VPS_KNOWN_HOSTS:?Set the VPS_KNOWN_HOSTS repository secret}"
+
+          if [[ ! $VPS_HOST =~ ^[[:alnum:]:][[:alnum:].:-]*$ || ! $VPS_USER =~ ^[[:alnum:]_][[:alnum:]_.-]*$ ]]; then
+            echo 'Set VPS_HOST and VPS_USER to a valid SSH host and user.' >&2
+            exit 1
+          fi
+          if [[ ! $VPS_SSH_PORT =~ ^[0-9]{1,5}$ ]] || (( 10#$VPS_SSH_PORT < 1 || 10#$VPS_SSH_PORT > 65535 )); then
+            echo 'VPS_SSH_PORT must be between 1 and 65535.' >&2
+            exit 1
+          fi
+          [[ $GITHUB_RUN_NUMBER =~ ^[1-9][0-9]{0,9}$ ]]
+
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$VPS_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+
+          remote_script=$(cat <<'REMOTE'
+          set -euo pipefail
+          umask 077
+          root="$HOME/.local/share/sadyba-test"
+          mkdir -p -- "$root/releases"
+          release=$(mktemp -d "$root/releases/release.XXXXXXXXXX")
+
+          cleanup() {
+            if [[ ! "$release" -ef "$root/current" ]]; then
+              rm -rf -- "$release"
+            fi
+          }
+          trap cleanup EXIT
+
+          tar --extract --file=- --directory="$release" --no-same-owner --no-same-permissions
+          bash "$release/deploy/vps.sh" "$1"
+          REMOTE
+          )
+          # Quote the static remote program for the SSH user's login shell.
+          remote_command="bash -c '${remote_script//\'/\'\\\'\'}' bash $GITHUB_RUN_NUMBER"
+
+          git archive --format=tar "$GITHUB_SHA" | ssh -F /dev/null -T \
+            -p "$((10#$VPS_SSH_PORT))" -l "$VPS_USER" -i "$ssh_dir/key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$ssh_dir/known_hosts" -o GlobalKnownHostsFile=/dev/null \
+            -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+            -- "$VPS_HOST" "$remote_command"

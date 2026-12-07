@@ -1,0 +1,147 @@
+.section {
+  position: relative;
+  isolation: isolate;
+  padding-block: clamp(3.5rem, 7vw, 6.25rem) clamp(2.5rem, 4vw, 3.5rem);
+  background: linear-gradient(180deg, var(--pine), #1c382b 31%, #1c382b 65%, var(--pine));
+  color: var(--cream);
+}
+
+.section::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: url("/images/sadyba-contours.webp") right center / cover no-repeat;
+  mask-image: radial-gradient(ellipse at 73% 48%, #000 16%, #000d 46%, transparent 80%);
+  opacity: 0.55;
+  pointer-events: none;
+  content: "";
+}
+
+.shell {
+  width: min(var(--page-width), calc(100% - 2 * var(--page-gutter)));
+  margin-inline: auto;
+}
+
+.intro,
+.photos {
+  display: grid;
+  align-items: start;
+}
+
+.intro {
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: clamp(1.25rem, 2.8vw, 2.5rem);
+}
+
+.kicker {
+  margin: 0;
+  color: var(--amber);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.5;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0.875rem 0 0;
+  font: 400 clamp(2.375rem, 4vw, 3.625rem)/1.06 var(--font-heading);
+  letter-spacing: -0.052em;
+}
+
+.copy {
+  max-width: 33rem;
+  padding-block-start: 1.25rem;
+  color: #dedccf;
+  font-size: clamp(1rem, 1.2vw, 1.0625rem);
+  font-weight: 500;
+  line-height: 1.65;
+}
+
+.copy p {
+  margin: 0;
+}
+
+.copy p + p {
+  margin-block-start: 0.75rem;
+}
+
+.photos {
+  grid-template-columns: minmax(0, 1.378fr) minmax(0, 1fr);
+  gap: clamp(1rem, 2.3vw, 2.0625rem);
+  margin-block-start: clamp(1.5rem, 2.2vw, 1.875rem);
+}
+
+.figure {
+  margin: 0;
+}
+
+.interiorFigure {
+  margin-block-start: clamp(1.25rem, 4.1vw, 3.625rem);
+}
+
+.frame {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--pine);
+}
+
+.frame img {
+  object-fit: cover;
+}
+
+.exterior {
+  aspect-ratio: 1.76;
+  border-radius: 0.5rem 0.5rem clamp(2rem, 4vw, 3.625rem) 0.5rem;
+}
+
+.exterior img {
+  object-position: center 53%;
+}
+
+.interior {
+  aspect-ratio: 1.94;
+  border-radius: 0.5rem clamp(2rem, 4vw, 3.625rem) 0.5rem 0.5rem;
+}
+
+.interior img {
+  object-position: 92% center;
+}
+
+.caption {
+  margin-block-start: 0.625rem;
+  color: #d8cdb7;
+  font-size: 0.75rem;
+  font-weight: 750;
+  line-height: 1.5;
+}
+
+@media (max-width: 54rem) {
+  .intro {
+    grid-template-columns: 1fr;
+  }
+
+  .copy {
+    padding-block-start: 0;
+  }
+}
+
+@media (max-width: 45rem) {
+  .section::before {
+    background-position: 70% top;
+    opacity: 0.4;
+  }
+
+  .photos {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .title {
+    font-size: clamp(2.375rem, 7.5vw, 3.125rem);
+  }
+
+  .interiorFigure {
+    margin-block-start: 0;
+  }
+}

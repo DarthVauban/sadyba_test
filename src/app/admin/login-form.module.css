@@ -1,0 +1,68 @@
+.message {
+  margin: 0 0 1.125rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid #dbb6a3;
+  border-radius: 0.375rem;
+  background: #faeee5;
+  color: #863e2b;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.fields {
+  display: grid;
+  min-width: 0;
+  gap: 1.125rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field {
+  display: grid;
+  gap: 0.375rem;
+  color: var(--pine);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.field input {
+  width: 100%;
+  min-height: 2.875rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid #c2a98f;
+  border-radius: 0.4375rem;
+  background: #fffbf4;
+  color: var(--pine);
+  font: 500 1rem/1.4 var(--font-body);
+}
+
+.field input:disabled {
+  background: #eee6da;
+}
+
+.submit {
+  width: 100%;
+  min-height: 3.125rem;
+  margin-top: 1.625rem;
+  padding: 0.625rem 1.125rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: #1b392b;
+  color: var(--cream);
+  font: 800 1rem/1.4 var(--font-body);
+  cursor: pointer;
+}
+
+.submit:disabled {
+  background: #46594c;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .submit:hover:not(:disabled) {
+    background: #294b37;
+  }
+}

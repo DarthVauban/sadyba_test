@@ -1,0 +1,64 @@
+services:
+  web:
+    build:
+      context: .
+      target: development
+    init: true
+    environment:
+      DATABASE_URL: postgresql://sadyba:sadyba-local@db:5432/sadyba
+      ADMIN_LOGIN: ${ADMIN_LOGIN:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      TELEGRAM_TOKEN_KEY: ${TELEGRAM_TOKEN_KEY:-}
+      TELEGRAM_POLLING: ${TELEGRAM_POLLING:-1}
+      SITE_URL: ${SITE_URL:-http://127.0.0.1:${APP_PORT:-3001}}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${APP_PORT:-3001}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(response => process.exit(response.ok ? 0 : 1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    develop:
+      watch:
+        - action: sync
+          path: ./src
+          target: /app/src
+          initial_sync: true
+        - action: sync
+          path: ./public
+          target: /app/public
+          initial_sync: true
+        - action: rebuild
+          path: ./package.json
+        - action: rebuild
+          path: ./package-lock.json
+        - action: rebuild
+          path: ./next.config.ts
+        - action: rebuild
+          path: ./tsconfig.json
+        - action: rebuild
+          path: ./eslint.config.mjs
+        - action: rebuild
+          path: ./Dockerfile
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: sadyba
+      POSTGRES_USER: sadyba
+      POSTGRES_PASSWORD: sadyba-local
+    volumes:
+      - booking-data:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "sadyba", "-d", "sadyba"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  booking-data:

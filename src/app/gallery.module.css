@@ -1,0 +1,259 @@
+.section {
+  padding-block: clamp(1rem, 2.45vw, 2.25rem) clamp(3rem, 5.5vw, 5rem);
+  background: linear-gradient(180deg, #f7f2e9, var(--cream) 22rem);
+  color: #1a3227;
+}
+
+.shell {
+  width: min(var(--page-width), calc(100% - 2 * var(--page-gutter)));
+  margin-inline: auto;
+}
+
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+  align-items: end;
+  gap: clamp(1rem, 3vw, 2.5rem);
+}
+
+.kicker {
+  margin: 0;
+  color: #963f2e;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.5;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0.875rem 0 0;
+  font: 400 clamp(2.375rem, 4vw, 3.625rem)/1.06 var(--font-heading);
+  letter-spacing: -0.052em;
+  text-wrap: balance;
+}
+
+.description {
+  margin: 0;
+  color: #4f5f54;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.65;
+}
+
+.stage {
+  position: relative;
+  margin-block-start: clamp(1.375rem, 2vw, 1.75rem);
+}
+
+.track {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.slide {
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.frame,
+.photoOverlay {
+  width: 100%;
+  max-height: 32rem;
+  aspect-ratio: 16 / 9;
+}
+
+.frame {
+  position: relative;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background-color: var(--pine);
+}
+
+button.frame {
+  cursor: zoom-in;
+}
+
+.frame:focus-visible {
+  outline: 3px solid var(--cream);
+  outline-offset: -5px;
+}
+
+.frame img {
+  object-fit: contain;
+}
+
+.photoOverlay {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+
+.expand {
+  position: absolute;
+  inset: auto 0.75rem 0.75rem auto;
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  background-color: #162820df;
+  color: var(--cream);
+}
+
+.controls {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.625rem;
+  margin-block-start: 1rem;
+}
+
+.count {
+  margin-inline-end: 0.25rem;
+  color: #4f5f54;
+  font-size: 0.75rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.controls button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #bca787;
+  border-radius: 0.3125rem;
+  background-color: transparent;
+  color: var(--pine);
+  cursor: pointer;
+}
+
+.controls svg,
+.expand svg,
+.viewerClose svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.previous svg {
+  transform: scaleX(-1);
+}
+
+.track:focus-visible,
+.controls button:focus-visible,
+.viewerClose:focus-visible {
+  outline: 2px solid #963f2e;
+  outline-offset: 3px;
+}
+
+.viewer {
+  --viewer-image-height: min(72dvh, 100dvh - 2rem);
+  width: min(70rem, calc(100% - 2rem), calc(var(--viewer-image-height) * var(--viewer-photo-ratio, 1.5)));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 0;
+  background-color: var(--pine);
+  color: var(--cream);
+}
+
+.viewer::backdrop {
+  background: #101f19e6;
+}
+
+:global(html):has(.viewer[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.viewerClose {
+  position: absolute;
+  z-index: 1;
+  inset: 0.75rem 0.75rem auto auto;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #f6f0e67a;
+  background-color: var(--pine);
+  color: var(--cream);
+  cursor: pointer;
+}
+
+.viewerImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+@media (hover: hover) {
+  .controls button:hover {
+    border-color: var(--pine);
+    background-color: var(--pine);
+    color: var(--cream);
+  }
+
+  .stage:has(button.frame:hover) .expand,
+  .viewerClose:hover {
+    background-color: var(--cream);
+    color: var(--pine);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .track {
+    scroll-behavior: smooth;
+  }
+
+  .controls button {
+    transition: background-color 200ms ease-out, border-color 200ms ease-out, color 200ms ease-out;
+  }
+
+  .expand,
+  .viewerClose {
+    transition: background-color 200ms ease-out, color 200ms ease-out;
+  }
+}
+
+@media (max-width: 64rem) {
+  .intro {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+  }
+}
+
+@media (max-width: 45rem) {
+  .frame,
+  .photoOverlay {
+    aspect-ratio: 4 / 3;
+  }
+
+  .intro {
+    grid-template-columns: 1fr;
+  }
+
+  .title {
+    font-size: clamp(2.375rem, 7.5vw, 3.125rem);
+  }
+}
