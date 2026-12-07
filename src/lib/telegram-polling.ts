@@ -3,7 +3,7 @@ import "server-only";
 import { setTimeout as delay } from "node:timers/promises";
 import { pollTelegramUpdates, TelegramApiError } from "./telegram-api";
 import { handleTelegramBookingAction } from "./telegram-booking-actions";
-import { handleTelegramBookingMessage, installTelegramBookingMenu } from "./telegram-booking-menu";
+import { handleTelegramBookingMessage } from "./telegram-booking-menu";
 import { getActiveTelegramBot } from "./telegram-settings";
 
 const runtime = globalThis as typeof globalThis & { sadybaTelegramPolling?: boolean };
@@ -21,7 +21,7 @@ async function pollTelegram() {
 
   for (;;) {
     try {
-      const bot = await getActiveTelegramBot({ pauseForPairing: true });
+      const bot = await getActiveTelegramBot();
       if (!bot) {
         await delay(3_000, undefined, { ref: false });
         continue;
@@ -31,20 +31,15 @@ async function pollTelegram() {
         offset = undefined;
       }
 
-      if (!bot.menuInstalled) {
-        try {
-          await installTelegramBookingMenu(bot);
-        } catch (error) {
-          logTelegramPollingError("Telegram booking menu installation failed.", error);
-        }
-      }
-
       const updates = await pollTelegramUpdates(bot.token, offset);
       for (const update of updates) {
         try {
-          if (update.callback) await handleTelegramBookingAction(bot.token, update.callback);
-          if (update.message) await handleTelegramBookingMessage(bot.token, update.message);
+          if (update.callback) await handleTelegramBookingAction(bot, update.callback);
+          if (update.message) await handleTelegramBookingMessage(bot, update.message);
         } catch (error) {
+          const command = update.message?.text;
+          // Persist subscription changes before acknowledging the Telegram update.
+          if ((command === "/start" || command === "/stop") && !(error instanceof TelegramApiError)) throw error;
           logTelegramPollingError("Telegram update processing failed.", error);
         }
         offset = Math.max(offset ?? 0, update.updateId + 1);

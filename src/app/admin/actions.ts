@@ -111,6 +111,8 @@ export async function resendBookingNotification(
       return { error: "Заявку не знайдено." };
     case "disconnected":
       return { error: "Спершу підключіть бота в налаштуваннях." };
+    case "no-subscribers":
+      return { error: "Підписників ще немає. Відкрийте бота в Telegram і натисніть «Почати»." };
     case "unavailable":
       return { error: "Надсилання тимчасово недоступне. Спробуйте пізніше." };
     case "failed":

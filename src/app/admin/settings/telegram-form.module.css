@@ -45,7 +45,10 @@
   margin-inline-start: 0.25rem;
 }
 
-.pending {
+.instructions {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
   margin-block-start: 1rem;
   padding: 0.875rem;
   border: 1px solid #d7b58c;
@@ -53,26 +56,11 @@
   background: #faf0e0;
 }
 
-.pending h3 {
-  margin: 0 0 0.375rem;
-  font-size: 1.0625rem;
-  font-weight: 800;
-  line-height: 1.4;
-}
-
-.pending p {
+.instructions p {
   margin: 0;
   color: #405249;
   font-size: 0.9375rem;
   line-height: 1.55;
-}
-
-.pendingActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-block-start: 0.75rem;
 }
 
 .tokenForm {
@@ -144,16 +132,14 @@
 }
 
 .feedback,
-.error,
-.pending .error {
+.error {
   margin: 0.625rem 0 0;
   color: #405249;
   font-size: 0.9375rem;
   line-height: 1.5;
 }
 
-.error,
-.pending .error {
+.error {
   color: #863e2b;
 }
 

@@ -6,7 +6,8 @@ import { getDatabase } from "./database";
 import { answerTelegramCallback, editTelegramMessage, TelegramApiError, type TelegramCallback, type TelegramMessageOptions } from "./telegram-api";
 import { formatTelegramBookingList, type TelegramBookingListStatus } from "./telegram-booking-list";
 import { formatTelegramBooking, formatTelegramCancellation, type TelegramBooking } from "./telegram-booking-message";
-import { getLinkedTelegramOwner, getTelegramSiteOrigin } from "./telegram-settings";
+import { getTelegramSiteOrigin, type ActiveTelegramBot } from "./telegram-settings";
+import { isSubscribedTelegramChat } from "./telegram-subscribers";
 
 type BookingListLocation = { page: number; status: TelegramBookingListStatus };
 
@@ -101,8 +102,12 @@ async function cancelTelegramBooking(
   await updateBookingView(token, callback, booking, list);
 }
 
-export async function handleTelegramBookingAction(token: string, callback: TelegramCallback) {
-  if (!(await getLinkedTelegramOwner(token, callback.chatId, callback.senderId))) return;
+export async function handleTelegramBookingAction(
+  bot: ActiveTelegramBot,
+  callback: TelegramCallback,
+) {
+  if (!(await isSubscribedTelegramChat(bot, callback.chatId, callback.senderId))) return;
+  const { token } = bot;
 
   const navigation = /^booking-list:(?:(confirmed):)?page:(0|[1-9]\d{0,8})$/.exec(callback.data);
   if (navigation) {

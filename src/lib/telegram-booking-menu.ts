@@ -10,55 +10,49 @@ import {
   type TelegramIncomingMessage,
 } from "./telegram-api";
 import { formatTelegramBookingList } from "./telegram-booking-list";
-import { getLinkedTelegramOwner } from "./telegram-settings";
+import type { ActiveTelegramBot } from "./telegram-settings";
+import { subscribeTelegramChat, unsubscribeTelegramChat } from "./telegram-subscribers";
 
 const bookingsButton = "Всі заявки";
 
 async function sendBookingMenu(token: string, chatId: string) {
-  await sendTelegramReplyKeyboard(token, chatId, "📋 Натисніть «Всі заявки», щоб переглянути нові й підтверджені заявки.", {
+  await sendTelegramReplyKeyboard(token, chatId, "🔔 Сповіщення увімкнено. Натисніть «Всі заявки», щоб переглянути нові й підтверджені заявки.", {
     keyboard: [[{ text: bookingsButton }]],
     is_persistent: true,
     resize_keyboard: true,
   });
 }
 
-export async function installTelegramBookingMenu(bot: { token: string; chatId: string; encrypted: string }) {
-  const sql = getDatabase();
-  const [attempt] = await sql<{ claimedAt: string }[]>`
-    UPDATE booking_private.telegram_connections
-    SET menu_install_attempted_at = statement_timestamp()
-    WHERE slot = 'active' AND encrypted_token = ${bot.encrypted} AND chat_id = ${bot.chatId}::bigint
-      AND menu_installed_at IS NULL
-      AND (menu_install_attempted_at IS NULL OR menu_install_attempted_at <= statement_timestamp() - interval '1 minute')
-    RETURNING menu_install_attempted_at::text AS "claimedAt"
-  `;
-  if (!attempt) return;
+export async function handleTelegramBookingMessage(
+  bot: ActiveTelegramBot,
+  message: TelegramIncomingMessage,
+) {
+  const { chatId, senderId, text } = message;
+  if (chatId !== senderId) return;
 
-  await sendBookingMenu(bot.token, bot.chatId);
-  await sql`
-    UPDATE booking_private.telegram_connections
-    SET menu_installed_at = statement_timestamp(), menu_install_attempted_at = NULL
-    WHERE slot = 'active' AND encrypted_token = ${bot.encrypted} AND chat_id = ${bot.chatId}::bigint
-      AND menu_install_attempted_at = ${attempt.claimedAt}::text::timestamptz
-  `;
-}
-
-export async function handleTelegramBookingMessage(token: string, message: TelegramIncomingMessage) {
-  if (message.text !== bookingsButton && message.text !== "/start") return;
-  const owner = await getLinkedTelegramOwner(token, message.chatId, message.senderId);
-  if (!owner) return;
-
-  if (message.text === "/start") {
-    await sendBookingMenu(owner.token, owner.chatId);
+  if (text === "/start") {
+    if (await subscribeTelegramChat(bot, chatId, senderId)) await sendBookingMenu(bot.token, chatId);
     return;
   }
+  if (text === "/stop") {
+    if (await unsubscribeTelegramChat(bot, chatId, senderId)) {
+      await sendTelegramReplyKeyboard(bot.token, chatId,
+        "Сповіщення вимкнено. Щоб підписатися знову, надішліть /start.", { remove_keyboard: true });
+    }
+    return;
+  }
+  if (text !== bookingsButton) return;
 
   const listReady = await getDatabase().begin(async (transaction) => {
-    // Lock the active pairing so concurrent requests cannot create separate lists.
+    // Lock the subscriber so concurrent requests cannot create separate lists for the same chat.
     const [connection] = await transaction<{ messageId: string | null }[]>`
       SELECT booking_list_message_id::text AS "messageId"
-      FROM booking_private.telegram_connections
-      WHERE slot = 'active' AND encrypted_token = ${owner.encrypted} AND chat_id = ${owner.chatId}::bigint
+      FROM booking_private.telegram_subscribers
+      WHERE bot_id = ${bot.botId}::bigint AND chat_id = ${chatId}::bigint AND unsubscribed_at IS NULL
+        AND EXISTS (
+          SELECT 1 FROM booking_private.telegram_connections
+          WHERE slot = 'active' AND encrypted_token = ${bot.encrypted}
+        )
       FOR UPDATE
     `;
     if (!connection) return false;
@@ -66,7 +60,7 @@ export async function handleTelegramBookingMessage(token: string, message: Teleg
     const { text, options } = await formatTelegramBookingList(0, "pending", transaction);
     if (connection.messageId !== null) {
       try {
-        await editTelegramMessage(owner.token, owner.chatId, Number(connection.messageId), text, options);
+        await editTelegramMessage(bot.token, chatId, Number(connection.messageId), text, options);
         return true;
       } catch (error) {
         if (!(error instanceof TelegramApiError)) throw error;
@@ -75,13 +69,13 @@ export async function handleTelegramBookingMessage(token: string, message: Teleg
       }
     }
 
-    const messageId = await sendTelegramText(owner.token, owner.chatId, text, options);
+    const messageId = await sendTelegramText(bot.token, chatId, text, options);
     await transaction`
-      UPDATE booking_private.telegram_connections SET booking_list_message_id = ${messageId}::bigint
-      WHERE slot = 'active'
+      UPDATE booking_private.telegram_subscribers SET booking_list_message_id = ${messageId}::bigint
+      WHERE bot_id = ${bot.botId}::bigint AND chat_id = ${chatId}::bigint
     `;
     return true;
   });
 
-  if (listReady) await deleteTelegramMessage(owner.token, owner.chatId, message.messageId);
+  if (listReady) await deleteTelegramMessage(bot.token, chatId, message.messageId);
 }

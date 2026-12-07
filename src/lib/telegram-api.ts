@@ -22,11 +22,9 @@ export type TelegramMessageOptions = {
   keyboard?: { inline_keyboard: Array<Array<{ text: string; callback_data: string }>> };
 };
 
-export type TelegramReplyKeyboard = {
-  keyboard: ReadonlyArray<ReadonlyArray<{ text: string }>>;
-  is_persistent: true;
-  resize_keyboard: true;
-};
+export type TelegramReplyKeyboard =
+  | { keyboard: ReadonlyArray<ReadonlyArray<{ text: string }>>; is_persistent: true; resize_keyboard: true }
+  | { remove_keyboard: true };
 
 export type TelegramCallback = {
   id: string;
@@ -44,7 +42,11 @@ export type TelegramUpdate = {
   message?: TelegramIncomingMessage;
 };
 
-export type TelegramApiErrorReason = "message-not-modified" | "message-not-found" | "message-cannot-be-edited";
+export type TelegramApiErrorReason =
+  | "message-not-modified"
+  | "message-not-found"
+  | "message-cannot-be-edited"
+  | "recipient-unavailable";
 
 export class TelegramApiError extends Error {
   constructor(readonly code?: number, readonly reason?: TelegramApiErrorReason) {
@@ -86,18 +88,29 @@ function isCallbackData(data: unknown): data is string {
   return typeof data === "string" && data.length > 0 && Buffer.byteLength(data) <= 64;
 }
 
-function getEditErrorReason(description: unknown): TelegramApiErrorReason | undefined {
-  if (typeof description !== "string") return undefined;
+function getErrorReason(
+  method: TelegramMethod, status: number | undefined, code: number, description: unknown,
+): TelegramApiErrorReason | undefined {
+  if (status !== code || typeof description !== "string") return undefined;
 
-  const normalized = description.trim().toLowerCase().replace(/\s+/g, " ").replace(/^bad request:\s*/, "");
-  if (normalized === "message is not modified" || normalized === "message not modified" ||
-      normalized.startsWith("message is not modified:")) {
+  const normalized = description.trim().toLowerCase().replace(/\s+/g, " ");
+  if (method === "sendMessage" && code === 403) {
+    const message = normalized.replace(/^forbidden:\s*/, "");
+    if (message === "bot was blocked by the user" || message === "user is deactivated") {
+      return "recipient-unavailable";
+    }
+  }
+  if (method !== "editMessageText" || code !== 400) return undefined;
+
+  const message = normalized.replace(/^bad request:\s*/, "");
+  if (message === "message is not modified" || message === "message not modified" ||
+      message.startsWith("message is not modified:")) {
     return "message-not-modified";
   }
-  if (normalized === "message to edit not found" || normalized === "message not found") {
+  if (message === "message to edit not found" || message === "message not found") {
     return "message-not-found";
   }
-  if (normalized === "message can't be edited" || normalized === "message cannot be edited") {
+  if (message === "message can't be edited" || message === "message cannot be edited") {
     return "message-cannot-be-edited";
   }
 
@@ -176,20 +189,21 @@ async function telegramRequest(
 
   const apiCode = payload?.error_code;
   if (payload?.ok === false && typeof apiCode === "number" && Number.isSafeInteger(apiCode) && apiCode > 0) {
-    const reason = method === "editMessageText" && status === 400 && apiCode === 400
-      ? getEditErrorReason(payload.description)
-      : undefined;
+    const reason = getErrorReason(method, status, apiCode, payload.description);
     throw new TelegramApiError(apiCode, reason);
   }
 
   throw new TelegramApiError(succeeded ? undefined : status);
 }
 
-export async function verifyTelegramBot(token: string): Promise<{ username: string; hasWebhook: boolean }> {
+export async function verifyTelegramBot(token: string): Promise<{ botId: string; username: string; hasWebhook: boolean }> {
   const bot = asObject(await telegramRequest(token, "getMe"));
+  const id = bot?.id;
   const username = bot?.username;
   if (
     bot?.is_bot !== true ||
+    !isPositiveSafeInteger(id) ||
+    !token.startsWith(`${id}:`) ||
     typeof username !== "string" ||
     username !== username.trim() ||
     !/^[A-Za-z0-9_]{1,32}$/.test(username)
@@ -200,28 +214,7 @@ export async function verifyTelegramBot(token: string): Promise<{ username: stri
   const webhook = asObject(await telegramRequest(token, "getWebhookInfo"));
   if (typeof webhook?.url !== "string") throw new TelegramApiError();
 
-  return { username, hasWebhook: webhook.url !== "" };
-}
-
-export async function findTelegramChat(token: string, challenge: string): Promise<string | null> {
-  if (challenge !== challenge.trim() || !/^[A-Za-z0-9_-]{1,64}$/.test(challenge)) {
-    throw new TelegramApiError();
-  }
-
-  // Supplying an offset could acknowledge updates belonging to a different consumer.
-  const updates = await telegramRequest(token, "getUpdates", { limit: 100, timeout: 0 });
-  if (!Array.isArray(updates)) throw new TelegramApiError();
-
-  const command = `/start ${challenge}`;
-  for (const update of updates) {
-    const message = asObject(asObject(update)?.message);
-    if (message?.text !== command) continue;
-
-    const chatId = getPrivateHumanChatId(message.chat, message.from);
-    if (chatId) return chatId;
-  }
-
-  return null;
+  return { botId: String(id), username, hasWebhook: webhook.url !== "" };
 }
 
 function getMessageFields(chatId: string, text: string, options?: TelegramMessageOptions) {
