@@ -28,8 +28,8 @@ export default function AboutCabin() {
           <figure className={styles.figure}>
             <div className={`${styles.frame} ${styles.exterior}`}>
               <Image
-                src="/images/boikivska-khata-litom.jpg"
-                alt="Дерев’яна хата з ґанком, садовою доріжкою й альтанкою"
+                src="/images/boikivska-khata-hero-panorama.png"
+                alt="Дерев’яна бойківська хата з накритою терасою та сходами"
                 fill
                 sizes="(max-width: 720px) 92vw, (max-width: 1440px) 49vw, 704px"
               />
