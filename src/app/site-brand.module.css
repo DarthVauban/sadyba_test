@@ -5,7 +5,6 @@
   justify-self: start;
   align-items: center;
   gap: 0.75rem;
-  color: #fff;
   text-decoration: none;
   cursor: pointer;
 }
@@ -20,17 +19,20 @@
   outline-offset: 4px;
 }
 
+/* Frame only the stag from the approved transparent lockup. */
 .mark {
-  display: flex;
-  align-items: center;
+  position: relative;
   width: calc(873px * var(--mark-scale));
   height: calc(1028px * var(--mark-scale));
   flex: none;
+  overflow: hidden;
 }
 
 .logoImage {
-  display: block;
-  width: 100%;
+  position: absolute;
+  top: calc(-74px * var(--mark-scale));
+  left: calc(-282px * var(--mark-scale));
+  width: calc(1400px * var(--mark-scale));
   height: auto;
 }
 
@@ -44,12 +46,14 @@
 }
 
 .brandDescriptor {
+  color: var(--amber);
   font: 800 0.6875rem/1 var(--font-body);
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
 .wordmark {
+  color: var(--cream);
   font: 400 var(--wordmark-size)/1.05 var(--font-heading);
   letter-spacing: -0.055em;
 }

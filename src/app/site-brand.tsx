@@ -9,10 +9,10 @@ export default function SiteBrand({ variant = "header" }: { variant?: "header" |
     <Link href="/" className={styles.brand} data-variant={variant} aria-label="Садиба «Бадьорий олень», головна">
       <span className={styles.mark}>
         <Image
-          src="/brand/olen-portrait-bw.png"
-          width={728}
-          height={688}
-          sizes={inFooter ? "(max-width: 720px) 40px, 55px" : "(max-width: 352px) 34px, (max-width: 720px) 40px, 61px"}
+          src="/brand/olen-light.png"
+          width={1400}
+          height={1430}
+          sizes={inFooter ? "(max-width: 720px) 64px, 89px" : "(max-width: 352px) 54px, (max-width: 720px) 64px, 97px"}
           alt=""
           loading={inFooter ? "lazy" : "eager"}
           className={styles.logoImage}
