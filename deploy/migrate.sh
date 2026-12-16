@@ -2,9 +2,10 @@
 set -eu
 export LC_ALL=C
 
-set -- /migrations/*.sql
+directory=${1:-/migrations}
+set -- "$directory"/*.sql
 if [ ! -f "$1" ]; then
-    echo "No SQL migrations found in /migrations." >&2
+    printf 'No SQL migrations found in %s.\n' "$directory" >&2
     exit 1
 fi
 
